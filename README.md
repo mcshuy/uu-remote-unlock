@@ -14,7 +14,7 @@
 | 平台 | 适配对象 | 实际测试范围 | 详细说明 |
 |---|---|---|---|
 | Windows 主控端 | `GameViewer.exe` 的视频权益包装函数；运行时按日志锚点和 `.pdata` 定位，不保存固定 RVA | **只在维护者本机** `4.49.0.6162` 实挂并做有限验证；`4.48.4.6020` 只做了离线静态解析和 ABI 核对，没有在该版本做真实付费档位会话测试 | [Windows 技术说明](docs/WINDOWS.md) |
-| Android 主控端 | 官方 `com.netease.uuremote` `4.52.0`（versionCode `452000`）的 Java 权益记录；运行时通过 Frida Gadget 改写进程内的授权记录与免费额度 | **只在维护者自己的一台小米平板**（Android 13、ARM64、未 root）上实测：登录后维护者确认付费画质/相关功能可用，探针确实观察到 UI 读取被改写的画质、帧率、自定义码率权益。没有在第二台手机/平板、其它 Android 版本、模拟器或云手机上完成同样验证 | [Android 使用与原理](android/README.md) |
+| Android 主控端 | 官方 `com.netease.uuremote` `4.52.0`（versionCode `452000`）的 Java 权益记录；运行时通过 Frida Gadget 改写进程内的授权记录与免费额度 | **只在维护者自己的一台小米平板**（Android 13、ARM64、未 root）上实测：登录后维护者确认付费画质/相关功能可用，探针确实观察到 UI 读取被改写的画质、帧率、自定义码率权益。没有在第二台手机/平板、其它 Android 版本或云手机上完成同样验证 | [Android 使用与原理](android/README.md) |
 
 **没有做的测试**：没有跨品牌、跨系统版本、跨客户端版本的矩阵测试；没有长时间稳定性或压力测试；没有逐项验证 Android 的全部 15 类权益，也没有证明所有高帧率、高码率最终都能在实际链路中达到，因为还要受屏幕、编解码器、网络和被控端能力限制。Windows 的实际外网会话也只在维护者当年的环境里测试过，不能把表中的“离线 5/5”当成真实场景全部通过。
 
@@ -57,7 +57,6 @@ android/uu_unlock.js         已打包的 Android 运行时脚本（含 Java bri
 android/src/uu_unlock.js     同一份功能的可读源码，供审阅和重建
 android/uu_unlock_android.py Python 附加器
 android/start_tablet.bat     实体平板 + Gadget 的通用启动入口
-android/start_android.bat    已 root 模拟器 + frida-server 的备用入口
 android/package.json         重建 Android 脚本的开发依赖
 android/requirements.txt     运行依赖
 agent/uu_unlock.js           Windows 运行时解析与挂钩脚本

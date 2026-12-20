@@ -8,6 +8,6 @@
 - **ieee754 1.2.1** — BSD-3-Clause; upstream: https://github.com/feross/ieee754 (dependency of buffer)
 - **esbuild 0.28.2** output runtime helpers (if any) — MIT; upstream: https://github.com/evanw/esbuild
 
-The Python launcher imports **frida 17.32.1** as a separately installed dependency; it is not included in this package. Frida's own license and notices apply to that dependency and to frida-server.
+The Python launcher imports **frida 17.32.1** as a separately installed dependency; it is not included in this package. Frida's own license and notices apply to that dependency.
 
 The modified experimental APK bundles the official UU Remote 4.52.0 application with Frida Gadget 17.32.1 (Android ARM64). UU Remote and its binaries remain the property of their respective owners; Frida's license and notices apply to the bundled Gadget. The modified APK is for local testing and is not distributed in the source repository.
