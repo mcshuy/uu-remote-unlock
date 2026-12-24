@@ -33,9 +33,9 @@ python uu_unlock.py
 
 ### Android
 
-仓库的 [android](android) 目录提供已验证的 `1.3.1` 运行时脚本、可读源码、Python 命令行与通用 Windows 启动器。**它需要一台已安装本地自建 Gadget 实验包的已登录平板**：本仓库不包含、也不分发修改过的网易 APK、官方 APK、账号信息或真机日志，因为其中包含第三方客户端二进制或私人数据。
+仓库的 [android](android) 目录提供 `1.3.2` 运行时源码、两种打包产物、Python 命令行与通用 Windows 启动器。推荐路线是**离线内嵌 standalone**：把 `uu_agent_standalone.js` 编入自己的实验 APK 的 `lib/arm64-v8a/libuuagent.so`，Gadget 用 `{"interaction":{"type":"script","path":"libuuagent.so"}}` 在 App 进程内直接加载，不需要电脑、USB、adb 转发或 Frida 客户端。登录自检修正和 15 条内存权益记录在 App 启动时加载，目的在于让拔线后继续由设备内脚本运行；拔线后的完整登录流程仍待在实体设备上确认。本仓库不包含、也不分发修改过的网易 APK、官方 APK、账号信息或真机日志，因为其中包含第三方客户端二进制或私人数据。
 
-先在本地准备并安装与 `4.52.0` 匹配的 Gadget 包，让 App 启动并正常登录；USB 调试授权后，在 `android` 目录运行：
+先在本地准备并安装与 `4.52.0` 匹配的自建 Gadget 包（打包方法见 [android/README.md](android/README.md)），打开 App，用 `adb logcat -s UUAGENT:V` 可看到设备自己的 `login_guard_installed`、`snapshot_normalized records=15` 和 `ready version=1.3.2-standalone`。之后正常扫码登录即可，不再需要电脑。旧的实时附加路线仍保留用于调试：
 
 ```bat
 start_tablet.bat 你的设备序列号
@@ -43,9 +43,9 @@ start_tablet.bat 你的设备序列号
 
 脚本会调用 `adb forward tcp:27043 tcp:27042`，找到 App 主进程并把成品 `uu_unlock.js` 挂进去。也可用 `ANDROID_SERIAL` 环境变量指定设备，避免在命令里写序列号。普通启动器默认使用 PATH 中的 `python`，可用环境变量 `UU_PYTHON` 指定带 `frida` 的解释器。看到 `snapshot_normalized records=15` 与 `ready ... agent=1.3.1` 后，在平板上打开远控的画质/显示设置。
 
-> 该目录的脚本不能单独对官方未修改 APK 生效；也不走 HTTP API 或账号云端。只改当前 App 进程内存，重启 App 后失效，需要重新附加。实验包的安装、签名与重新构建不属于公开仓库的成品分发；请仅在自己可控的设备上使用本地副本。
+> 脚本不能对官方未修改 APK 生效；也不走 HTTP API 或账号云端。它只改当前 App 进程内存。standalone 版每次 App 冷启动都由内置 Gadget 重新执行，所以重启不需要电脑；旧的监听版需要重新附加。实验包的安装、签名与重新构建不属于公开仓库的成品分发；请仅在自己可控的设备上使用本地副本。
 
-Android 的实测记录摘要：在唯一那台实体平板上，正常登录后探针记录到权益管理器查询被真实 UI 调用，用户确认功能可用。开发过程中更早的诊断脚本曾因重复创建 Java 反射对象导致两次 JNI 全局引用表溢出；正式 `1.3.1` 缓存了反射对象并按快照身份去重，之后热替换重新规范了 15 条记录且 App 进程保持存活。详细经过、限制和重新挂载方法见 [android/README.md](android/README.md)。
+Android 的实测记录摘要：在唯一那台实体平板上，正常登录后探针记录到权益管理器查询被真实 UI 调用，用户确认功能可用。开发过程中更早的诊断脚本曾因重复创建 Java 反射对象导致两次 JNI 全局引用表溢出；正式 `1.3.1` 缓存了反射对象并按快照身份去重。`1.3.2` 同逻辑内嵌版在没有任何电脑端 helper 的情况下启动，设备 logcat 记录到登录修正安装、15 条权益规范化并 ready；此前拔 USB 后出现“非官方版本，请重新登录”是旧监听版丢失外部注入会话所致。内嵌版拔线后的完整登录流程尚待实体设备确认。详细经过、限制和重新挂载方法见 [android/README.md](android/README.md)。
 
 ## 仓库内容
 
@@ -55,6 +55,8 @@ docs/WINDOWS.md              Windows 版本的原理、ABI、日志、兼容性�
 android/README.md            Android 版本的实测范围、操作步骤、原理与限制
 android/uu_unlock.js         已打包的 Android 运行时脚本（含 Java bridge）
 android/src/uu_unlock.js     同一份功能的可读源码，供审阅和重建
+android/uu_agent_standalone.js 离线内嵌版 bundle（写 UUAGENT 日志，不依赖主机）
+android/src/uu_unlock_standalone.js 内嵌版可读源码
 android/uu_unlock_android.py Python 附加器
 android/start_tablet.bat     实体平板 + Gadget 的通用启动入口
 android/package.json         重建 Android 脚本的开发依赖

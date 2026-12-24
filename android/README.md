@@ -1,4 +1,4 @@
-# Android 主控端适配 1.3.1
+# Android 主控端适配 1.3.2
 
 适用于官方 `com.netease.uuremote` **4.52.0**（versionCode `452000`）的本地 Java 权益层实验脚本。目标是在自己的 Android 主控设备上，让已经安装的客户端进程把免费/受限权益记录视为有效的 `MEMBERSHIP` 授权，并去掉随记录附带的默认限额。
 
@@ -35,9 +35,23 @@
 
 如果再次遇到问题，先停止脚本，收集 `adb -s <你的序列号> logcat -d > crash.log` 并检查是否进入你自己的 App 进程问题。不要提交包含序列号、账号、网络地址或私人画面日志到公开仓库。
 
-## 先决条件：Gadget 实验包不随仓库分发
+## 推荐：离线内嵌 standalone（1.3.2）
 
-`agent/uu_unlock_android.py` 只会附加一个**已经在运行的**目标进程。你要先在本机准备并安装自己的实验 APK：从官方 4.52.0 安装包出发，在启动 Activity 中加载 ARM64 Frida Gadget，并让它开机监听 `127.0.0.1:27042`。修改再签名会改变安装包证书；从官方版切换通常要先卸载旧版，数据会被清除，然后正常登录自己的账号。
+旧路线把 Gadget 配成 `listen`，脚本由电脑通过 Frida 注入。拔掉 USB 后 `adb forward` 消失，主机日志出现 `detached reason=connection-terminated`；下一次登录时官方自检重新生效，重打包 App 会弹出“当前客户端非官方版本”并回到登录页。这是注入会话丢失，不是账号状态变化。
+
+`1.3.2` 将同一权益逻辑编成 `uu_agent_standalone.js`，并用它生成自己的原生库条目 `lib/arm64-v8a/libuuagent.so`。配置改为：
+
+```json
+{"interaction":{"type":"script","path":"libuuagent.so"}}
+```
+
+`path` 相对 Gadget 原生库所在目录解析。维护者本机实测时，该 bundle 与原 `src/uu_unlock.js` 一起由 `npm run build` 生成；standalone 源码的 `emit()` 不再调用只能在主机会话里工作的 `send()`，而是用 `android.util.Log.i("UUAGENT", ...)` 写设备日志。安装自建的 standalone APK 后正常点开 App，无需运行 Python/Frida 主机工具，设备日志应出现 `login_guard_installed`、15 项 `inventory`、`snapshot_normalized records=15`、`ready version=1.3.2-standalone`。维护者本机已在无主机 helper 时看到内嵌构建报告 ready；该次构建版本标记为 1.3.1，最终公开源码只将标记改为 1.3.2-standalone。拔线后的完整扫码登录仍待实体设备确认。公开仓库只提供源码和 bundle，不包含 APK、原生 Gadget 文件或签名材料。
+
+本仓库重建的 `uu_agent_standalone.js` SHA-256 为 `2E546560A76830B0FB3C692E5426E8D6F8A2B56980C261691F9FB191E2403BD4`；仅打包器末尾的源码路径注释与本地交付包内的 `uu_agent_standalone.js` 不同，执行逻辑一致。`uu_unlock.js` 实时监听插入的调试路线保留在下文。
+
+## 旧调试路线先决条件：Gadget 监听包不随仓库分发
+
+`agent/uu_unlock_android.py` 只会附加一个**已经在运行的**目标进程。旧路线要从官方 4.52.0 安装包出发，在启动 Activity 中加载 ARM64 Frida Gadget，并用 `listen` 模式开机监听 `127.0.0.1:27042`；standalone 路线用上面的 `script` 配置代替监听。修改再签名会改变安装包证书；从官方版切换通常要先卸载旧版，数据会被清除，然后正常登录自己的账号。
 
 免 root 的 Gadget 需要独立配置文件，文件名必须匹配实际库名：库打包为 `lib/arm64-v8a/libfrida-gadget.so` 时，配置必须命名为 `lib/arm64-v8a/libfrida-gadget.config.so`。内容可为 `{"interaction":{"type":"listen","address":"127.0.0.1","port":27042,"on_load":"resume"}}`。如果误写成 `libgadget.config.so`，Gadget 会忽略配置并退回默认的阻塞等待，表现就是 App 冷启动停在启动页，电脑端附加后才继续。
 
@@ -164,7 +178,7 @@ npm run build
 python -m py_compile .\uu_unlock_android.py
 ```
 
-`package.json` 固定 `frida-java-bridge 7.1.0`、`esbuild 0.28.2` 及其 `buffer` 打包依赖，`package-lock.json` 锁定解析结果；`npm run build` 用 `--platform=neutral --main-fields=module,main --format=iife --target=es2022` 生成可直接交给 Frida 读取的脚本。已从公开源码实际重建并核对 SHA-256 为上面值；若改了源码要重新在设备测试，并更新这里的摘要和版本。
+`package.json` 固定 `frida-java-bridge 7.1.0`、`esbuild 0.28.2` 及其 `buffer` 打包依赖，`package-lock.json` 锁定解析结果；`npm run build` 用 `--platform=neutral --main-fields=module,main --format=iife --target=es2022` 同时生成 `uu_unlock.js` 和 `uu_agent_standalone.js`。已从公开源码实际重建并核对两者的 SHA-256；若改了源码要重新在设备测试，并更新这里的摘要和版本。
 
 ## 个人自用与边界
 
